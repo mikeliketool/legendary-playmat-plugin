@@ -1,6 +1,8 @@
 # legendary-playmat-plugin
 Welcome!. This plugin will allow you to create either 28in x 14in or 24in x 14in Legendary playmats.
 
+The names used in the code, menus and docs are defined in [Domain language](./docs/domain-language.md).
+
 ### Setup
 1. Might have to fix plugins for Ubuntu 20.04: https://bugs.launchpad.net/ubuntu/+source/gimp/+bug/1881684
 2. Install the font for Legendary: https://fontzone.net/font-download/percolator
