@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
-# Copies the committed GIMP stubs in typings/gi-stubs/repository/ into the pygobject-stubs package installed in the venv
-# `uv run --no-project` uses, which is the one mypy runs from, so mypy can check calls into Gimp, GimpUi, Gegl and Babl.
-# mypy reads gi.repository stubs only from the installed gi-stubs package, not from mypy_path, hence the copy.
-#
-# Install pygobject-stubs first, as the "Install tools" step in .github/workflows/checks.yml does, then run this.
-# Rerun it after reinstalling pygobject-stubs or regenerating the stubs.
+# mypy reads gi.repository stubs only from the installed gi-stubs package, not from mypy_path, so copy them in.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -18,8 +13,7 @@ if [[ ! -d "$installed_stubs_dir" ]]; then
     exit 1
 fi
 
-# The generated stubs refer to GLib, GObject and Gtk names from the pygobject-stubs version that generated them. mypy
-# doesn't report errors inside installed stubs, so a name missing from another version would silently become Any.
+# mypy silently turns names missing from a different pygobject-stubs version into Any.
 generator_version="$(sed -n 's/^pygobject_stubs=//p' "$committed_stubs_dir/VERSIONS")"
 installed_version="$(uv run --no-project python -c \
     'from importlib import metadata; print(metadata.version("pygobject-stubs"))')"

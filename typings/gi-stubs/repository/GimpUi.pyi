@@ -1,8 +1,4 @@
-# Hand-written, not generated: only the GimpUi 3.0 calls the plugin's dialog uses. Everything else on the dialog comes
-# from Gtk 3 through the base class.
-# The signatures are copied from pygobject-stubs' generator v2.20.0 output for GimpUi 3.0 (GIMP 3.2.2). When the plugin
-# needs another GimpUi call, generate GimpUi with the generator (see tools/generate_gimp_stubs.sh) and copy the
-# signature from its output.
+# Hand-written: signatures copied from pygobject-stubs v2.20.0's GimpUi 3.0 output. Add more calls from there.
 from gi.repository import Gimp, GObject, Gtk
 
 def init(prog_name: str) -> None: ...
