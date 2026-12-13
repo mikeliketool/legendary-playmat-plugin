@@ -1,0 +1,4 @@
+# tools/generate_gimp_stubs.sh writes everything under typings/ except the hand-written GimpUi.pyi.
+# Marking it generated collapses it in GitHub diffs and leaves it out of the language stats.
+typings/** linguist-generated=true
+typings/gi-stubs/repository/GimpUi.pyi -linguist-generated

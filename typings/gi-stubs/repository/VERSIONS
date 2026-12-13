@@ -1,0 +1,6 @@
+# Written by tools/generate_gimp_stubs.sh: the versions the generated stubs came from.
+# GimpUi.pyi is hand-written, not generated; its header says where its signatures came from.
+gimp=3.2.2
+pygobject=3.56.2
+pygobject_stubs=2.20.0
+pygobject_stubs_commit=8ec04fadf2ff3416f508e3e00fddc85d8e4dd73d
