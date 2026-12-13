@@ -1,4 +1,4 @@
-"""Acceptance tests: with the GIMP stubs installed, mypy --strict checks calls into GIMP's Python API."""
+"""Acceptance tests: with the GIMP stubs installed, mypy --strict checks calls into GIMP's Python API and GTK 3."""
 
 from collections.abc import Callable
 from pathlib import Path
@@ -27,7 +27,7 @@ def type_check(tmp_path: Path, mypy_cache: Path) -> Callable[[str], tuple[int, s
 
 
 GIMP_IMPORTS = """\
-from gi.repository import Babl, Gegl, Gimp, GimpUi
+from gi.repository import Babl, Gegl, Gimp, GimpUi, Gtk
 """
 
 
@@ -46,6 +46,17 @@ def make_mat(width: int, height: int, dpi: float) -> Gimp.Image:
     font: Gimp.Font | None = Gimp.Font.get_by_name("Percolator Regular")
     pixel_format: Babl.Object = Babl.format("R'G'B'A u8")
     return image
+
+
+def ask_settings(procedure: Gimp.Procedure, config: Gimp.ProcedureConfig, mat_sizes: Gimp.ValueArray) -> bool:
+    dialog = GimpUi.ProcedureDialog(procedure=procedure, config=config)
+    dialog.fill(None)
+    dialog.set_sensitive_if_in("extra-cell", None, "mat", mat_sizes, True)
+    dialog.get_content_area().pack_start(Gtk.Label(label="Artwork is scaled to cover the mat."), False, False, 0)
+    dialog.show_all()
+    confirmed: bool = dialog.run()
+    dialog.destroy()
+    return confirmed
 """
     )
 
@@ -61,6 +72,7 @@ def make_mat(width: int, height: int, dpi: float) -> Gimp.Image:
         ("Gimp.Image.new(3675, 2175, Gimp.ImageBaseType.RGB).no_such_method()", '"Image" has no attribute'),
         ("Gimp.NoSuchClass()", 'has no attribute "NoSuchClass"'),
         ('GimpUi.init("legendary-playmat", "extra")', "[call-arg]"),
+        ('Gtk.Box().append(Gtk.Label(label="GTK 4 only"))', '"Box" has no attribute "append"'),
     ],
 )
 def test_mypy_reports_wrong_gimp_calls(
