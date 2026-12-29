@@ -160,7 +160,8 @@ def _confirmed_in_dialog(procedure: Gimp.Procedure, config: Gimp.ProcedureConfig
     GimpUi.init(CREATE_PROCEDURE)
     dialog = GimpUi.ProcedureDialog(procedure=procedure, config=config)
     try:
-        dialog.fill(None)
+        # fill(None) would show run-mode as a field too.
+        dialog.fill([argument.name for argument in procedure.get_arguments() if argument.name != "run-mode"])
         mats_with_extra_cell = [
             GObject.Value(GObject.TYPE_STRING, _choice_nick(mat)) for mat in Mat if has_extra_cell(mat)
         ]
