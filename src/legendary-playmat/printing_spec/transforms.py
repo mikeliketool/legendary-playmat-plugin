@@ -96,6 +96,45 @@ def style_for(settings: PrintSettings) -> Style:
     )
 
 
+def cover_fit(artwork_size: tuple[int, int], canvas: tuple[int, int]) -> CanvasBox:
+    """Where the artwork goes: scaled evenly until it fills the canvas, and centered, so it can overflow two sides.
+
+    Args:
+        artwork_size: The artwork's (width, height) in pixels.
+        canvas: The canvas (width, height) in pixels, bleed included.
+
+    Returns:
+        The scaled artwork's box. Its x and y are 0 or negative.
+    """
+    raise NotImplementedError
+
+
+def effective_dpi(artwork_size: tuple[int, int], mat: Mat, settings: PrintSettings) -> float:
+    """Artwork pixels per printed inch once it's cover fitted, on the side with the fewest.
+
+    Args:
+        artwork_size: The artwork's (width, height) in pixels, before scaling.
+        mat: The mat size.
+        settings: The DPI and bleed. Only the bleed changes the result.
+
+    Returns:
+        The effective DPI.
+    """
+    raise NotImplementedError
+
+
+def safe_area(mat: Mat) -> MatBox:
+    """The part of the mat where text and important art stay: SAFE_MARGIN inside the trim on every side.
+
+    Args:
+        mat: The mat size.
+
+    Returns:
+        The safe area in inches from the trim.
+    """
+    raise NotImplementedError
+
+
 def _round_half_up(pixels: float) -> int:
     # Python's round() sends halves to the nearest even number, so 752.5 would become 752.
     return math.floor(round(pixels, PIXEL_PRECISION) + 0.5)
