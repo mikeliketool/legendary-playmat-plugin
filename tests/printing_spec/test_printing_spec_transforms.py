@@ -5,6 +5,8 @@ from printing_spec.consts import Mat
 from printing_spec.structs import PrintSettings, Style
 from printing_spec.transforms import (
     canvas_size,
+    effective_dpi,
+    effective_dpi_message,
     position_to_pixels,
     style_for,
     trim_offset,
@@ -32,4 +34,24 @@ def test_scaled_sizes_round_halves_up() -> None:
     # At 225 DPI the 3 px outline at 150 DPI is 4.5 px, which rounds up to 5. Python's round() would give 4.
     assert style_for(PrintSettings(dpi=225)) == Style(
         label_font_size=81, title_font_size=225, outline_thickness=5, line_width=5, corner_radius=45
+    )
+
+
+@pytest.mark.parametrize("mat", list(Mat))
+def test_effective_dpi_of_canvas_sized_artwork_is_exactly_the_minimum_at_every_bleed(mat: Mat) -> None:
+    # A result a hair under 150 from floating-point error would wrongly trigger the warning.
+    every_settings = [PrintSettings(dpi=150, bleed=hundredths / 100) for hundredths in range(51)]
+    assert {effective_dpi(canvas_size(mat, settings), mat, settings) for settings in every_settings} == {150}
+
+
+@pytest.mark.parametrize(("artwork_dpi", "shown"), [(150.0, 150), (150.7, 150), (299.9, 299)])
+def test_effective_dpi_message_has_no_warning_from_the_minimum_up(artwork_dpi: float, shown: int) -> None:
+    assert effective_dpi_message(artwork_dpi) == f"The artwork's effective DPI is {shown}."
+
+
+@pytest.mark.parametrize(("artwork_dpi", "shown"), [(149.7, 149), (149.999, 149), (0.4, 0)])
+def test_effective_dpi_message_warns_under_the_minimum(artwork_dpi: float, shown: int) -> None:
+    assert effective_dpi_message(artwork_dpi) == (
+        f"The artwork's effective DPI is {shown}. That's under Inked Gaming's minimum of 150, so it may print blurry."
+        " Use a larger picture."
     )

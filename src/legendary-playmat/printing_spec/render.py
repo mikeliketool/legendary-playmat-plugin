@@ -1,0 +1,87 @@
+"""Draws the printing spec's part of a mat in GIMP: the canvas's DPI, the artwork, and the guides."""
+
+import gi
+
+gi.require_version("Gimp", "3.0")
+from gi.repository import Gimp, Gio
+
+from printing_spec.consts import ARTWORK_LAYER_NAME, Mat
+from printing_spec.structs import MatBox, PrintSettings
+from printing_spec.transforms import cover_fit, safe_area, to_canvas
+
+
+def set_canvas_dpi(image: Gimp.Image, dpi: int) -> None:
+    """Record the print file's DPI on the canvas.
+
+    Args:
+        image: The canvas.
+        dpi: Pixels per inch of the print file.
+
+    Raises:
+        RuntimeError: If GIMP refuses it.
+    """
+    _require(image.set_resolution(dpi, dpi), f"set the canvas to {dpi} DPI")
+
+
+def place_artwork(image: Gimp.Image, artwork: Gio.File | None) -> tuple[int, int]:
+    """Load the artwork as one layer and cover fit it to the canvas.
+
+    It changes GIMP's interpolation setting, so the caller saves and restores the settings.
+
+    Args:
+        image: The canvas.
+        artwork: The picture file, or None if the user didn't choose one.
+
+    Returns:
+        The artwork's (width, height) in pixels before scaling.
+
+    Raises:
+        ValueError: If no artwork was chosen.
+        RuntimeError: If GIMP can't read or place the artwork.
+    """
+    if artwork is None:
+        raise ValueError("No artwork was chosen. Choose a picture file.")
+    # The stubs miss that GIMP returns None when it can't read the file.
+    layer: Gimp.Layer | None = Gimp.file_load_layer(Gimp.RunMode.NONINTERACTIVE, image, artwork)
+    if layer is None:
+        raise RuntimeError(_failure("open the artwork"))
+    _require(layer.set_name(ARTWORK_LAYER_NAME), "name the artwork layer")
+    _require(image.insert_layer(layer, None, 0), "add the artwork to the canvas")
+
+    artwork_size = (layer.get_width(), layer.get_height())
+    box = cover_fit(artwork_size, (image.get_width(), image.get_height()))
+    _require(Gimp.context_set_interpolation(Gimp.InterpolationType.NOHALO), "choose how to scale the artwork")
+    _require(layer.scale(box.width, box.height, False), f"scale the artwork to {box.width}×{box.height} pixels")
+    _require(layer.set_offsets(box.x, box.y), "center the artwork")
+    return artwork_size
+
+
+def add_guides(image: Gimp.Image, mat: Mat, settings: PrintSettings) -> None:
+    """Add guides on the four edges of the trim and of the safe area.
+
+    Args:
+        image: The canvas.
+        mat: The mat size.
+        settings: The DPI and bleed of the canvas.
+
+    Raises:
+        RuntimeError: If GIMP can't add a guide.
+    """
+    trim = MatBox(left=0, top=0, width=mat.width, height=mat.height)
+    for mat_box in (trim, safe_area(mat)):
+        box = to_canvas(mat_box, settings)
+        for x in (box.x, box.x + box.width):
+            _require(image.add_vguide(x) != 0, f"add a guide at x = {x}")
+        for y in (box.y, box.y + box.height):
+            _require(image.add_hguide(y) != 0, f"add a guide at y = {y}")
+
+
+def _require(succeeded: bool, action: str) -> None:
+    if not succeeded:
+        raise RuntimeError(_failure(action))
+
+
+def _failure(action: str) -> str:
+    pdb = Gimp.get_pdb()
+    reason = pdb.get_last_error() if pdb is not None else "GIMP gave no reason"
+    return f"GIMP couldn't {action}: {reason}"
