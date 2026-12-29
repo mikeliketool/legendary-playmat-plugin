@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Links this checkout's plugin folder into GIMP 3's plug-ins folder, so GIMP runs the plugin from here.
 set -euo pipefail
 
 plugin_folder="$(cd "$(dirname "$0")" && pwd -P)/src/legendary-playmat"

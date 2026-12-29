@@ -14,6 +14,7 @@ gi.require_version("Gimp", "3.0")
 gi.require_version("GimpUi", "3.0")
 gi.require_version("Gegl", "0.4")
 from gi.repository import Gegl, Gimp, GimpUi, GLib, GObject
+from layout.consts import DEFAULT_CELL_OPACITY, DEFAULT_LABEL_FONT, MAX_CELL_OPACITY, MIN_CELL_OPACITY
 from layout.transforms import has_extra_cell
 from printing_spec.consts import MAX_BLEED, MAX_DPI, MIN_DPI, Mat
 from printing_spec.structs import PrintSettings
@@ -21,9 +22,6 @@ from printing_spec.transforms import canvas_size
 
 CREATE_PROCEDURE: Final = "legendary-playmat-create"
 DEFAULT_MAT: Final = Mat.OVERSIZE
-DEFAULT_CELL_OPACITY: Final = 20
-# GIMP 3's name for the Percolator font; "Percolator" alone isn't found.
-DEFAULT_LABEL_FONT: Final = "Percolator Regular"
 READ_WRITE: Final = GObject.ParamFlags.READWRITE
 
 logger = logging.getLogger(__name__)
@@ -86,8 +84,8 @@ def _add_create_arguments(procedure: Gimp.Procedure) -> None:
         "cell-opacity",
         "Cell o_pacity",
         "How opaque the cell fills and outlines are",
-        0,
-        100,
+        MIN_CELL_OPACITY,
+        MAX_CELL_OPACITY,
         DEFAULT_CELL_OPACITY,
         READ_WRITE,
     )
@@ -124,6 +122,10 @@ def _choice_nick(mat: Mat) -> str:
     return mat.name.lower()
 
 
+def _mat_from_nick(nick: str) -> Mat:
+    return Mat[nick.upper()]
+
+
 def run_create(procedure: Gimp.Procedure, config: Gimp.ProcedureConfig) -> Gimp.ValueArray:
     """Run Create: ask for the settings when interactive, then make the mat's canvas.
 
@@ -139,13 +141,14 @@ def run_create(procedure: Gimp.Procedure, config: Gimp.ProcedureConfig) -> Gimp.
         interactive = config.get_property("run-mode") == Gimp.RunMode.INTERACTIVE
         if interactive and not _confirmed_in_dialog(procedure, config):
             return procedure.new_return_values(Gimp.PDBStatusType.CANCEL, GLib.Error())
-        mat = Mat[str(config.get_property("mat")).upper()]
+        mat = _mat_from_nick(config.get_property("mat"))
         settings = PrintSettings(dpi=config.get_property("dpi"), bleed=config.get_property("bleed"))
         image = Gimp.Image.new(*canvas_size(mat, settings), Gimp.ImageBaseType.RGB)
         _set_resolution(image, settings.dpi)
+        result = _image_result(procedure, image)
         if interactive:
             Gimp.Display.new(image)
-        return _image_result(procedure, image)
+        return result
     except Exception as error:
         logger.exception("Create failed")
         if image is not None:

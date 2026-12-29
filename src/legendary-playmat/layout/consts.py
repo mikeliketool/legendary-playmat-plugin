@@ -1,4 +1,4 @@
-"""Layout constants for a Marvel Legendary playmat: card, City and HQ sizes, margins, gaps, cell grids, and labels."""
+"""Layout constants for a mat: card, City and HQ sizes, margins, gaps, cell grids, labels, and cell opacity."""
 
 from collections.abc import Mapping
 from enum import Enum
@@ -38,6 +38,12 @@ LABELS: Final[Mapping[str, str]] = {
     "hero-deck": "Hero Deck",
 }
 DISTRICT_NAMES: Final = ("Bridge", "Streets", "Rooftops", "Bank", "Sewers")
+# GIMP 3's name for the Percolator font; "Percolator" alone isn't found.
+DEFAULT_LABEL_FONT: Final = "Percolator Regular"
+
+MIN_CELL_OPACITY: Final = 0
+MAX_CELL_OPACITY: Final = 100
+DEFAULT_CELL_OPACITY: Final = 20
 
 
 class MatLayout(Enum):
