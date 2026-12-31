@@ -7,7 +7,7 @@ The names used in the code, menus and docs are defined in [Domain language](./do
 You need GIMP 3.2. The plugin is tested with GIMP 3.2.2 on Ubuntu 26.04.
 
 1. Install GIMP: `sudo apt install gimp`
-2. Install the Percolator font: download it from https://fontzone.net/font-download/percolator, open the font file and click **Install**. Without it, the labels start out in another font.
+2. Optional: install the Percolator font, which gives the labels the Legendary look. Download it from https://fontzone.net/font-download/percolator, open the font file and click **Install**. Without it, the labels start out in another font, and you can pick any font you have.
 3. Start GIMP once, then close it, so it sets up its own folders.
 4. Download the plugin and link it into GIMP:
    ```sh

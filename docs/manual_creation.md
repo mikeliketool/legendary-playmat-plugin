@@ -1,7 +1,7 @@
 # Making a playmat by hand
 The plugin does all of this for you (see the [README](../README.md)). Without it, you can swap the picture in a finished Standard (24×14") mat.
 
-1. Install the Percolator font, as in the README.
+1. Optional: install the Percolator font, as in the README. You only need it if you change the text.
 2. Open `manual_creation/xmen.xcf` in GIMP, and use **File → Save As…** to save your own copy.
 3. Choose **File → Open as Layers…** and pick your picture.
 4. In the Layers panel, drag the new layer to just above `1689700.jpg`, the X-Men picture, so it's below all the cells, the City and the HQ.
