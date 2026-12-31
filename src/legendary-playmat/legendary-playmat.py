@@ -6,6 +6,8 @@ This is the one place that turns a failure into a GIMP error message. The rules 
 
 import logging
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Final
 
 import gi
@@ -16,9 +18,10 @@ gi.require_version("Gegl", "0.4")
 from gi.repository import Gegl, Gimp, GimpUi, GLib, GObject
 from layout.consts import DEFAULT_CELL_OPACITY, DEFAULT_LABEL_FONT, MAX_CELL_OPACITY, MIN_CELL_OPACITY
 from layout.transforms import has_extra_cell
-from printing_spec.consts import MAX_BLEED, MAX_DPI, MIN_DPI, Mat
+from printing_spec.consts import MAX_BLEED, MAX_DPI, MIN_BLEED, MIN_DPI, Mat
+from printing_spec.render import add_guides, place_artwork, set_canvas_dpi
 from printing_spec.structs import PrintSettings
-from printing_spec.transforms import canvas_size
+from printing_spec.transforms import canvas_size, effective_dpi, effective_dpi_message
 
 CREATE_PROCEDURE: Final = "legendary-playmat-create"
 DEFAULT_MAT: Final = Mat.OVERSIZE
@@ -45,7 +48,7 @@ class LegendaryPlaymat(Gimp.PlugIn):
         procedure.add_menu_path("<Image>/File/Create")
         procedure.set_documentation(
             "Create a Marvel Legendary playmat",
-            "Makes a new canvas for a 24×14 Standard or 28×14 Oversize mat, bleed included, at the chosen DPI.",
+            "Fits your artwork to a 24×14 Standard or 28×14 Oversize mat, bleed included, at the chosen DPI.",
             procedure_name,
         )
         _add_create_arguments(procedure)
@@ -75,7 +78,7 @@ def _add_create_arguments(procedure: Gimp.Procedure) -> None:
         "bleed",
         "_Bleed (inches)",
         "Extra artwork past the trim on each side, cut off in printing",
-        0.0,
+        MIN_BLEED,
         MAX_BLEED,
         default_settings.bleed,
         READ_WRITE,
@@ -127,7 +130,7 @@ def _mat_from_nick(nick: str) -> Mat:
 
 
 def run_create(procedure: Gimp.Procedure, config: Gimp.ProcedureConfig) -> Gimp.ValueArray:
-    """Run Create: ask for the settings when interactive, then make the mat's canvas.
+    """Run Create: ask for the settings when interactive, then make the canvas with its artwork and guides.
 
     Args:
         procedure: The legendary-playmat-create procedure.
@@ -144,10 +147,16 @@ def run_create(procedure: Gimp.Procedure, config: Gimp.ProcedureConfig) -> Gimp.
         mat = _mat_from_nick(config.get_property("mat"))
         settings = PrintSettings(dpi=config.get_property("dpi"), bleed=config.get_property("bleed"))
         image = Gimp.Image.new(*canvas_size(mat, settings), Gimp.ImageBaseType.RGB)
-        _set_resolution(image, settings.dpi)
+        image.undo_disable()
+        with _gimp_settings_restored():
+            set_canvas_dpi(image, settings.dpi)
+            artwork_size = place_artwork(image, config.get_property("artwork"))
+            add_guides(image, mat, settings)
+        image.undo_enable()
         result = _image_result(procedure, image)
         if interactive:
             Gimp.Display.new(image)
+        Gimp.message(effective_dpi_message(effective_dpi(artwork_size, mat, settings)))
         return result
     except Exception as error:
         logger.exception("Create failed")
@@ -173,9 +182,13 @@ def _confirmed_in_dialog(procedure: Gimp.Procedure, config: Gimp.ProcedureConfig
         dialog.destroy()
 
 
-def _set_resolution(image: Gimp.Image, dpi: int) -> None:
-    if not image.set_resolution(dpi, dpi):
-        raise RuntimeError(f"GIMP couldn't set the canvas resolution to {dpi} DPI.")
+@contextmanager
+def _gimp_settings_restored() -> Iterator[None]:
+    Gimp.context_push()
+    try:
+        yield
+    finally:
+        Gimp.context_pop()
 
 
 def _image_result(procedure: Gimp.Procedure, image: Gimp.Image) -> Gimp.ValueArray:

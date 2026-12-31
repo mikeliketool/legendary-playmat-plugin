@@ -6,7 +6,7 @@ the trim (the finished mat's edge), and only become pixels at drawing time (see 
 
 from dataclasses import dataclass
 
-from printing_spec.consts import MAX_BLEED, MAX_DPI, MIN_DPI
+from printing_spec.consts import MAX_BLEED, MAX_DPI, MIN_BLEED, MIN_DPI
 
 
 @dataclass(frozen=True)
@@ -27,8 +27,8 @@ class PrintSettings:
     def __post_init__(self) -> None:
         if not MIN_DPI <= self.dpi <= MAX_DPI:
             raise ValueError(f"DPI must be between {MIN_DPI} and {MAX_DPI}, not {self.dpi}.")
-        if not 0 <= self.bleed <= MAX_BLEED:
-            raise ValueError(f"Bleed must be between 0 and {MAX_BLEED} inches, not {self.bleed}.")
+        if not MIN_BLEED <= self.bleed <= MAX_BLEED:
+            raise ValueError(f"Bleed must be between {MIN_BLEED:g} and {MAX_BLEED} inches, not {self.bleed}.")
 
 
 @dataclass(frozen=True)

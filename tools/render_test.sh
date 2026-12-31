@@ -15,10 +15,15 @@ mkdir -p "$GIMP3_DIRECTORY"
 "$repo_root/install.sh"
 
 gimp-console -c --batch-interpreter=python-fu-eval \
-    -b "import os, runpy; runpy.run_path(os.environ['RENDER_TEST_SCRIPT'], run_name='__main__')" --quit
+    -b "import os, runpy; runpy.run_path(os.environ['RENDER_TEST_SCRIPT'], run_name='__main__')" --quit 2>&1 \
+    | tee "$work_dir/output"
 
 if [[ ! -e "$work_dir/passed" ]]; then
     echo "Render test failed: see the FAIL lines or the error above." >&2
+    exit 1
+fi
+if ! grep -q "effective DPI is 16\. That's under" "$work_dir/output"; then
+    echo "Render test failed: Create didn't report the first canvas's effective DPI." >&2
     exit 1
 fi
 echo "Render test passed."

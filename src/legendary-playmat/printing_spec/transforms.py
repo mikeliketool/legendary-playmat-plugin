@@ -1,4 +1,4 @@
-"""Printing spec rules for a Marvel Legendary playmat: the inches-to-pixels rule and the sizes that scale with DPI.
+"""Printing spec rules for a Marvel Legendary playmat: pixels from inches, scaled sizes, artwork fit.
 
 Pure Python with no GIMP code, so it can be tested on its own. Positions are in inches from the top-left corner of
 the trim (the finished mat's edge), and only become pixels at drawing time.
@@ -10,8 +10,10 @@ from printing_spec.consts import (
     CORNER_RADIUS_INCHES,
     LABEL_FONT_INCHES,
     LINE_WIDTH_INCHES,
+    MIN_DPI,
     OUTLINE_THICKNESS_INCHES,
     PIXEL_PRECISION,
+    SAFE_MARGIN,
     TITLE_FONT_INCHES,
     Mat,
 )
@@ -93,6 +95,73 @@ def style_for(settings: PrintSettings) -> Style:
         outline_thickness=_round_half_up(OUTLINE_THICKNESS_INCHES * dpi),
         line_width=_round_half_up(LINE_WIDTH_INCHES * dpi),
         corner_radius=_round_half_up(CORNER_RADIUS_INCHES * dpi),
+    )
+
+
+def cover_fit(artwork_size: tuple[int, int], canvas: tuple[int, int]) -> CanvasBox:
+    """Where the artwork goes: scaled evenly until it fills the canvas, and centered, so it can overflow two sides.
+
+    Args:
+        artwork_size: The artwork's (width, height) in pixels.
+        canvas: The canvas (width, height) in pixels, bleed included.
+
+    Returns:
+        The scaled artwork's box. Its x and y are 0 or negative.
+    """
+    artwork_width, artwork_height = artwork_size
+    canvas_width, canvas_height = canvas
+    scale = max(canvas_width / artwork_width, canvas_height / artwork_height)
+    width = _round_half_up(artwork_width * scale)
+    height = _round_half_up(artwork_height * scale)
+    return CanvasBox((canvas_width - width) // 2, (canvas_height - height) // 2, width, height)
+
+
+def effective_dpi(artwork_size: tuple[int, int], mat: Mat, settings: PrintSettings) -> float:
+    """Artwork pixels per printed inch once it's cover fitted, on the side with the fewest.
+
+    Args:
+        artwork_size: The artwork's (width, height) in pixels, before scaling.
+        mat: The mat size.
+        settings: The DPI and bleed. Only the bleed changes the result.
+
+    Returns:
+        The effective DPI.
+    """
+    artwork_width, artwork_height = artwork_size
+    dpi_across = artwork_width / (mat.width + 2 * settings.bleed)
+    dpi_down = artwork_height / (mat.height + 2 * settings.bleed)
+    return min(dpi_across, dpi_down)
+
+
+def effective_dpi_message(artwork_dpi: float) -> str:
+    """What Create tells the user about the artwork's effective DPI, with a warning when it's under MIN_DPI.
+
+    Args:
+        artwork_dpi: The artwork's effective DPI.
+
+    Returns:
+        The message, with the DPI rounded down so it never reads as the minimum next to the warning.
+    """
+    message = f"The artwork's effective DPI is {math.floor(artwork_dpi)}."
+    if artwork_dpi < MIN_DPI:
+        message += f" That's under Inked Gaming's minimum of {MIN_DPI}, so it may print blurry. Use a larger picture."
+    return message
+
+
+def safe_area(mat: Mat) -> MatBox:
+    """The part of the mat where text and important art stay: SAFE_MARGIN inside the trim on every side.
+
+    Args:
+        mat: The mat size.
+
+    Returns:
+        The safe area in inches from the trim.
+    """
+    return MatBox(
+        left=SAFE_MARGIN,
+        top=SAFE_MARGIN,
+        width=mat.width - 2 * SAFE_MARGIN,
+        height=mat.height - 2 * SAFE_MARGIN,
     )
 
 
