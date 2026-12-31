@@ -39,7 +39,7 @@ class CanvasCheck(NamedTuple):
 CANVAS_CHECKS = [
     CanvasCheck("24x14_4x3.png", "standard", 150, False, (400, 300), (3675, 2175), (0, -291, 3675, 2756)),
     CanvasCheck("28x14_16x9_layered.xcf", "oversize", 150, True, (384, 216), (4275, 2175), (0, -115, 4275, 2405)),
-    CanvasCheck("28x14_300_dpi.png", "oversize", 300, True, (64, 32), (8550, 4350), (-75, 0, 8700, 4350), 35, "red"),
+    CanvasCheck("28x14_300_dpi.png", "oversize", 300, False, (64, 32), (8550, 4350), (-75, 0, 8700, 4350), 35, "red"),
     CanvasCheck("24x14_extra_cell_on.png", "standard", 150, True, (108, 192), (3675, 2175), (0, -2179, 3675, 6533)),
 ]
 # The x of the vertical guides, then the y of the horizontal ones: trim, safe area, safe area, trim.
