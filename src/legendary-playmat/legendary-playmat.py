@@ -17,7 +17,8 @@ gi.require_version("GimpUi", "3.0")
 gi.require_version("Gegl", "0.4")
 from gi.repository import Gegl, Gimp, GimpUi, GLib, GObject
 from layout.consts import DEFAULT_CELL_OPACITY, DEFAULT_LABEL_FONT, MAX_CELL_OPACITY, MIN_CELL_OPACITY
-from layout.transforms import has_extra_cell
+from layout.render import LayoutPainter
+from layout.transforms import has_extra_cell, layout_for
 from printing_spec.consts import MAX_BLEED, MAX_DPI, MIN_BLEED, MIN_DPI, Mat
 from printing_spec.render import add_guides, place_artwork, set_canvas_dpi
 from printing_spec.structs import PrintSettings
@@ -48,7 +49,7 @@ class LegendaryPlaymat(Gimp.PlugIn):
         procedure.add_menu_path("<Image>/File/Create")
         procedure.set_documentation(
             "Create a Marvel Legendary playmat",
-            "Fits your artwork to a 24×14 Standard or 28×14 Oversize mat, bleed included, at the chosen DPI.",
+            "Fits your artwork to a 24×14 Standard or 28×14 Oversize mat, bleed included, and draws the cells, City and HQ.",
             procedure_name,
         )
         _add_create_arguments(procedure)
@@ -86,7 +87,7 @@ def _add_create_arguments(procedure: Gimp.Procedure) -> None:
     procedure.add_int_argument(
         "cell-opacity",
         "Cell o_pacity",
-        "How opaque the cell fills and outlines are",
+        "How opaque the cell, City and HQ fills, borders and lines are",
         MIN_CELL_OPACITY,
         MAX_CELL_OPACITY,
         DEFAULT_CELL_OPACITY,
@@ -94,12 +95,12 @@ def _add_create_arguments(procedure: Gimp.Procedure) -> None:
     )
     label_font = Gimp.Font.get_by_name(DEFAULT_LABEL_FONT)
     procedure.add_font_argument(
-        "font", "Label _font", "The font of the cell labels", False, label_font, label_font is None, READ_WRITE
+        "font", "Label _font", "The font of the labels and titles", False, label_font, label_font is None, READ_WRITE
     )
     procedure.add_color_argument(
         "outline-color",
         "Ou_tline color",
-        "The color of the outline around label text",
+        "The color of the outline around text",
         False,
         Gegl.Color.new("black"),
         READ_WRITE,
@@ -130,7 +131,7 @@ def _mat_from_nick(nick: str) -> Mat:
 
 
 def run_create(procedure: Gimp.Procedure, config: Gimp.ProcedureConfig) -> Gimp.ValueArray:
-    """Run Create: ask for the settings when interactive, then make the canvas with its artwork and guides.
+    """Run Create: ask for the settings when interactive, then make the canvas with its artwork, guides and layout.
 
     Args:
         procedure: The legendary-playmat-create procedure.
@@ -152,6 +153,7 @@ def run_create(procedure: Gimp.Procedure, config: Gimp.ProcedureConfig) -> Gimp.
             set_canvas_dpi(image, settings.dpi)
             artwork_size = place_artwork(image, config.get_property("artwork"))
             add_guides(image, mat, settings)
+            _draw_layout(image, mat, settings, config)
         image.undo_enable()
         result = _image_result(procedure, image)
         if interactive:
@@ -163,6 +165,19 @@ def run_create(procedure: Gimp.Procedure, config: Gimp.ProcedureConfig) -> Gimp.
         if image is not None:
             image.delete()
         return procedure.new_return_values(Gimp.PDBStatusType.EXECUTION_ERROR, GLib.Error(f"Create failed: {error}"))
+
+
+def _draw_layout(image: Gimp.Image, mat: Mat, settings: PrintSettings, config: Gimp.ProcedureConfig) -> None:
+    # The dialog's checkbox keeps its value when it's greyed out, for a mat without an extra cell.
+    include_extra_cell = config.get_property("include-extra-cell") and has_extra_cell(mat)
+    painter = LayoutPainter(
+        image=image,
+        settings=settings,
+        cell_opacity=config.get_property("cell-opacity"),
+        font=config.get_property("font"),
+        outline_color=config.get_property("outline-color"),
+    )
+    painter.draw(layout_for(mat, include_extra_cell=include_extra_cell))
 
 
 def _confirmed_in_dialog(procedure: Gimp.Procedure, config: Gimp.ProcedureConfig) -> bool:

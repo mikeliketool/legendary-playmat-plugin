@@ -31,8 +31,14 @@ The names this project uses in code, the GIMP menus and dialogs, and the docs. O
 |---|---|---|---|
 | Cell | A card-sized spot with a label, such as Mastermind | Slot, space | `Cell` |
 | Extra cell | The blank cell in the Oversize mat's top-left corner, optional | | `EXTRA_CELL`, `include_extra_cell` |
-| Cell opacity | How opaque the cell fills and outlines are, 0–100 | | `cell-opacity` |
-| Label font | The font of the cell labels | | `DEFAULT_LABEL_FONT`, `font` |
+| Border | The white line around a cell, the City or the HQ | Outline (the line around text) | `border`, `border_layer_box` |
+| Cell opacity | How opaque the cell, City and HQ fills, borders and lines are, 0–100 | | `cell-opacity` |
+| City | The large box split into five districts, with a title, dividers and district labels | Cell | `City` |
+| District | One of the City's five spaces, such as Bridge | Cell | `District` |
+| HQ | The large box below the City, with a title | | `Headquarters` |
+| Title | The large text naming the City or the HQ | Label | `title_box` |
+| Label | The text naming a cell or a district | Title | `label`, `label_box` |
+| Label font | The font of the labels and titles | | `DEFAULT_LABEL_FONT`, `font` |
 
 ## GIMP plugin
 
@@ -40,7 +46,7 @@ The names this project uses in code, the GIMP menus and dialogs, and the docs. O
 |---|---|---|---|
 | Create | File → Create → Legendary Playmat…, which builds a new mat | | `legendary-playmat-create` |
 | Artwork | The picture file the mat is printed with | Canvas, image | `artwork` |
-| Outline color | The color of the outline around label text | | `outline-color` |
+| Outline color | The color of the outline, the line around text | Border | `outline-color` |
 
 ## Words we don't use
 

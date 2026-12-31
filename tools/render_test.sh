@@ -10,6 +10,7 @@ export GIMP3_DIRECTORY="$work_dir/gimp" GIMP3_CACHEDIR="$work_dir/cache" GIMP3_T
 # GIO_USE_VFS=local stops GIO recording the temp files in ~/.local/share/gvfs-metadata.
 export XDG_CACHE_HOME="$work_dir/xdg-cache" XDG_CONFIG_HOME="$work_dir/xdg-config" GIO_USE_VFS=local
 export RENDER_TEST_DIR="$work_dir" RENDER_TEST_SCRIPT="$repo_root/tools/render_test.py"
+export PYTHONPATH="$repo_root/src/legendary-playmat"
 
 mkdir -p "$GIMP3_DIRECTORY"
 "$repo_root/install.sh"

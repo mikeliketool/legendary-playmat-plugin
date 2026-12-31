@@ -20,7 +20,7 @@ def set_canvas_dpi(image: Gimp.Image, dpi: int) -> None:
     Raises:
         RuntimeError: If GIMP refuses it.
     """
-    _require(image.set_resolution(dpi, dpi), f"set the canvas to {dpi} DPI")
+    require(image.set_resolution(dpi, dpi), f"set the canvas to {dpi} DPI")
 
 
 def place_artwork(image: Gimp.Image, artwork: Gio.File | None) -> tuple[int, int]:
@@ -42,17 +42,17 @@ def place_artwork(image: Gimp.Image, artwork: Gio.File | None) -> tuple[int, int
     if artwork is None:
         raise ValueError("No artwork was chosen. Choose a picture file.")
     layer = _load_as_layer(image, artwork)
-    _require(image.insert_layer(layer, None, 0), "add the artwork to the canvas")
+    require(image.insert_layer(layer, None, 0), "add the artwork to the canvas")
     measured, mean_alpha, *_ = layer.histogram(Gimp.HistogramChannel.ALPHA, 0.0, 1.0)
-    _require(measured, "check that the artwork is visible")
+    require(measured, "check that the artwork is visible")
     if mean_alpha == 0:
         raise ValueError("The artwork has nothing visible in it. Show its layers, or choose another picture.")
 
     artwork_size = (layer.get_width(), layer.get_height())
     box = cover_fit(artwork_size, (image.get_width(), image.get_height()))
-    _require(Gimp.context_set_interpolation(Gimp.InterpolationType.NOHALO), "choose how to scale the artwork")
-    _require(layer.scale(box.width, box.height, False), f"scale the artwork to {box.width}×{box.height} pixels")
-    _require(layer.set_offsets(box.x, box.y), "center the artwork")
+    require(Gimp.context_set_interpolation(Gimp.InterpolationType.NOHALO), "choose how to scale the artwork")
+    require(layer.scale(box.width, box.height, False), f"scale the artwork to {box.width}×{box.height} pixels")
+    require(layer.set_offsets(box.x, box.y), "center the artwork")
     return artwork_size
 
 
@@ -70,9 +70,9 @@ def add_guides(image: Gimp.Image, mat: Mat, settings: PrintSettings) -> None:
     for mat_box in (trim_box(mat), safe_area(mat)):
         box = to_canvas(mat_box, settings)
         for x in (box.x, box.x + box.width):
-            _require(image.add_vguide(x) != 0, f"add a guide at x = {x}")
+            require(image.add_vguide(x) != 0, f"add a guide at x = {x}")
         for y in (box.y, box.y + box.height):
-            _require(image.add_hguide(y) != 0, f"add a guide at y = {y}")
+            require(image.add_hguide(y) != 0, f"add a guide at y = {y}")
 
 
 def _load_as_layer(image: Gimp.Image, artwork: Gio.File) -> Gimp.Layer:
@@ -84,7 +84,7 @@ def _load_as_layer(image: Gimp.Image, artwork: Gio.File) -> Gimp.Layer:
     if source is None:
         raise RuntimeError(_failure("open the artwork"))
     try:
-        _require(source.policy_rotate(False), "turn the artwork upright")
+        require(source.policy_rotate(False), "turn the artwork upright")
         # Gimp.file_load_layer would return the top layer of a layered file, even a hidden one.
         layer: Gimp.Layer | None = Gimp.Layer.new_from_visible(source, image, ARTWORK_LAYER_NAME)
         if layer is None:
@@ -94,7 +94,16 @@ def _load_as_layer(image: Gimp.Image, artwork: Gio.File) -> Gimp.Layer:
         source.delete()
 
 
-def _require(succeeded: bool, action: str) -> None:
+def require(succeeded: bool, action: str) -> None:
+    """Stop if a GIMP call failed: most of them return False instead of raising.
+
+    Args:
+        succeeded: What the GIMP call returned.
+        action: What it was meant to do, to finish the sentence "GIMP couldn't ...".
+
+    Raises:
+        RuntimeError: If the call failed, with GIMP's reason.
+    """
     if not succeeded:
         raise RuntimeError(_failure(action))
 
