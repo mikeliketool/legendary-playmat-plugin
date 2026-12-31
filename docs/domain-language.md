@@ -16,7 +16,7 @@ The names this project uses in code, the GIMP menus and dialogs, and the docs. O
 |---|---|---|---|
 | Mat | A Marvel Legendary playmat as printed. "Legendary Playmat" is its full name, used in the menu and README title | Template (the old GIMP 2 .xcf files) | `Mat` |
 | Mat size | Standard (24×14") or Oversize (28×14"), Inked Gaming's two sizes, measured at the trim | Canvas size (pixels, bleed included) | `Mat.STANDARD`, `Mat.OVERSIZE` |
-| Trim | The finished edge of the mat, where it's cut | Safe area | `trim_offset` |
+| Trim | The finished edge of the mat, where it's cut | Safe area | `trim_box`, `trim_offset` |
 | Bleed | Extra artwork past the trim on each side, in inches, cut off in printing | Margin | `PrintSettings.bleed` |
 | DPI | Pixels per inch of the print file | PPI (Inked's word; same thing) | `PrintSettings.dpi` |
 | Print settings | DPI and bleed together | | `PrintSettings` |

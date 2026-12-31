@@ -133,19 +133,37 @@ def effective_dpi(artwork_size: tuple[int, int], mat: Mat, settings: PrintSettin
     return min(dpi_across, dpi_down)
 
 
-def effective_dpi_message(artwork_dpi: float) -> str:
+def effective_dpi_message(artwork_size: tuple[int, int], mat: Mat, settings: PrintSettings) -> str:
     """What Create tells the user about the artwork's effective DPI, with a warning when it's under MIN_DPI.
 
     Args:
-        artwork_dpi: The artwork's effective DPI.
+        artwork_size: The artwork's (width, height) in pixels, before scaling.
+        mat: The mat size.
+        settings: The DPI and bleed. Only the bleed changes the result.
 
     Returns:
-        The message, with the DPI rounded down so it never reads as the minimum next to the warning.
+        The message, with the DPI rounded down. Artwork that covers the canvas at MIN_DPI never reads as less.
     """
-    message = f"The artwork's effective DPI is {math.floor(artwork_dpi)}."
-    if artwork_dpi < MIN_DPI:
-        message += f" That's under Inked Gaming's minimum of {MIN_DPI}, so it may print blurry. Use a larger picture."
-    return message
+    artwork_dpi = math.floor(effective_dpi(artwork_size, mat, settings))
+    min_width, min_height = canvas_size(mat, PrintSettings(dpi=MIN_DPI, bleed=settings.bleed))
+    if artwork_size[0] >= min_width and artwork_size[1] >= min_height:
+        return f"The artwork's effective DPI is {max(artwork_dpi, MIN_DPI)}."
+    return (
+        f"The artwork's effective DPI is {artwork_dpi}. That's under Inked Gaming's minimum of {MIN_DPI}, so it may"
+        " print blurry. Use a larger picture."
+    )
+
+
+def trim_box(mat: Mat) -> MatBox:
+    """The whole mat, out to the trim on every side.
+
+    Args:
+        mat: The mat size.
+
+    Returns:
+        The trim in inches.
+    """
+    return MatBox(left=0, top=0, width=mat.width, height=mat.height)
 
 
 def safe_area(mat: Mat) -> MatBox:

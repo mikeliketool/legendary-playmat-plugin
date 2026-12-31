@@ -21,7 +21,7 @@ from layout.transforms import has_extra_cell
 from printing_spec.consts import MAX_BLEED, MAX_DPI, MIN_BLEED, MIN_DPI, Mat
 from printing_spec.render import add_guides, place_artwork, set_canvas_dpi
 from printing_spec.structs import PrintSettings
-from printing_spec.transforms import canvas_size, effective_dpi, effective_dpi_message
+from printing_spec.transforms import canvas_size, effective_dpi_message
 
 CREATE_PROCEDURE: Final = "legendary-playmat-create"
 DEFAULT_MAT: Final = Mat.OVERSIZE
@@ -156,7 +156,7 @@ def run_create(procedure: Gimp.Procedure, config: Gimp.ProcedureConfig) -> Gimp.
         result = _image_result(procedure, image)
         if interactive:
             Gimp.Display.new(image)
-        Gimp.message(effective_dpi_message(effective_dpi(artwork_size, mat, settings)))
+        Gimp.message(effective_dpi_message(artwork_size, mat, settings))
         return result
     except Exception as error:
         logger.exception("Create failed")

@@ -2,13 +2,13 @@
 
 import pytest
 from printing_spec.consts import Mat
-from printing_spec.structs import PrintSettings, Style
+from printing_spec.structs import MatBox, PrintSettings, Style
 from printing_spec.transforms import (
     canvas_size,
-    effective_dpi,
     effective_dpi_message,
     position_to_pixels,
     style_for,
+    trim_box,
     trim_offset,
 )
 
@@ -37,21 +37,22 @@ def test_scaled_sizes_round_halves_up() -> None:
     )
 
 
+def test_trim_box_is_the_whole_mat() -> None:
+    assert trim_box(Mat.OVERSIZE) == MatBox(left=0, top=0, width=28, height=14)
+
+
 @pytest.mark.parametrize("mat", list(Mat))
-def test_effective_dpi_of_canvas_sized_artwork_is_exactly_the_minimum_at_every_bleed(mat: Mat) -> None:
-    # A result a hair under 150 from floating-point error would wrongly trigger the warning.
-    every_settings = [PrintSettings(dpi=150, bleed=hundredths / 100) for hundredths in range(51)]
-    assert {effective_dpi(canvas_size(mat, settings), mat, settings) for settings in every_settings} == {150}
+def test_effective_dpi_message_warns_only_when_artwork_is_smaller_than_the_minimum_canvas(mat: Mat) -> None:
+    warning = "That's under Inked Gaming's minimum of 150, so it may print blurry. Use a larger picture."
+    # The canvas is rounded to whole pixels, so at 0.251" of bleed artwork of exactly its size measures 149.99 DPI.
+    for settings in [PrintSettings(bleed=thousandths / 1000) for thousandths in range(501)]:
+        width, height = canvas_size(mat, settings)
+        assert effective_dpi_message((width, height), mat, settings) == "The artwork's effective DPI is 150."
+        for too_small in ((width - 1, height), (width, height - 1)):
+            message = effective_dpi_message(too_small, mat, settings)
+            assert message == f"The artwork's effective DPI is 149. {warning}"
 
 
-@pytest.mark.parametrize(("artwork_dpi", "shown"), [(150.0, 150), (150.7, 150), (299.9, 299)])
-def test_effective_dpi_message_has_no_warning_from_the_minimum_up(artwork_dpi: float, shown: int) -> None:
-    assert effective_dpi_message(artwork_dpi) == f"The artwork's effective DPI is {shown}."
-
-
-@pytest.mark.parametrize(("artwork_dpi", "shown"), [(149.7, 149), (149.999, 149), (0.4, 0)])
-def test_effective_dpi_message_warns_under_the_minimum(artwork_dpi: float, shown: int) -> None:
-    assert effective_dpi_message(artwork_dpi) == (
-        f"The artwork's effective DPI is {shown}. That's under Inked Gaming's minimum of 150, so it may print blurry."
-        " Use a larger picture."
-    )
+def test_effective_dpi_message_rounds_down_whatever_the_chosen_dpi() -> None:
+    message = effective_dpi_message((8549, 4350), Mat.OVERSIZE, PrintSettings(dpi=600))
+    assert message == "The artwork's effective DPI is 299."
