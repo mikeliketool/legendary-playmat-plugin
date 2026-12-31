@@ -1,12 +1,14 @@
 """Layout rules for a Marvel Legendary playmat: where each cell, the City and the HQ go, and finding a cell by key.
 
-Pure Python with no GIMP code, so the layout can be tested on its own. Everything is in inches from the trim.
+Pure Python with no GIMP code, so the layout can be tested on its own. A layout is in inches from the trim.
 """
 
+import math
 from typing import TypeGuard
 
 from printing_spec.consts import Mat
 from printing_spec.structs import CanvasBox, MatBox, PrintSettings
+from printing_spec.transforms import position_to_pixels, style_for, to_canvas
 
 from layout.consts import (
     CARD_HEIGHT,
@@ -107,7 +109,8 @@ def center_in(box: CanvasBox, text_size: tuple[int, int]) -> CanvasBox:
     Returns:
         Where the text goes, at its own size.
     """
-    raise NotImplementedError
+    width, height = text_size
+    return CanvasBox(box.x + (box.width - width) // 2, box.y + (box.height - height) // 2, width, height)
 
 
 def border_layer_box(box: CanvasBox, line_width: int) -> CanvasBox:
@@ -120,7 +123,8 @@ def border_layer_box(box: CanvasBox, line_width: int) -> CanvasBox:
     Returns:
         The layer's box in canvas pixels.
     """
-    raise NotImplementedError
+    outer_half = math.ceil(line_width / 2)
+    return CanvasBox(box.x - outer_half, box.y - outer_half, box.width + 2 * outer_half, box.height + 2 * outer_half)
 
 
 def city_lines(city: City, settings: PrintSettings) -> tuple[CanvasBox, ...]:
@@ -133,7 +137,18 @@ def city_lines(city: City, settings: PrintSettings) -> tuple[CanvasBox, ...]:
     Returns:
         Each line in canvas pixels, one line width thick and centered on its position to within a pixel.
     """
-    raise NotImplementedError
+    line_width = style_for(settings).line_width
+    border = to_canvas(city.border, settings)
+    dividers = tuple(
+        CanvasBox(_line_start(divider_x, line_width, settings), border.y, line_width, border.height)
+        for divider_x in city.divider_xs
+    )
+    strip_top = _line_start(city.label_strip.top, line_width, settings)
+    return (*dividers, CanvasBox(border.x, strip_top, border.width, line_width))
+
+
+def _line_start(center: float, line_width: int, settings: PrintSettings) -> int:
+    return position_to_pixels(center, settings) - line_width // 2
 
 
 def _size_name(mat: Mat) -> str:
