@@ -1,0 +1,46 @@
+# Lint, type-check, and test the GIMP 3 plugin on every pull request, with the same uv commands used locally.
+name: Checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.8"
+          python-version: "3.14"
+          # Nothing here declares dependencies for the cache to key on, and the tools install in seconds.
+          enable-cache: false
+
+      - name: Install tools
+        run: |
+          uv venv
+          uv pip install pytest==9.2.0 ruff==0.17.6 mypy==2.4.1
+          # Only the .pyi files are needed (--no-deps); GIMP 3 uses GTK 3. Same version as tools/generate_gimp_stubs.sh.
+          uv pip install --no-deps --config-settings config=Gtk3,Gdk3 pygobject-stubs==2.20.0
+
+      - name: Ruff lint
+        run: uv run --no-project ruff check --line-length 120 src/legendary-playmat tests tools/render_test.py
+
+      - name: Ruff format
+        run: uv run --no-project ruff format --check --line-length 120 src/legendary-playmat tests tools/render_test.py
+
+      - name: Install GIMP stubs
+        run: tools/install_gimp_stubs.sh
+
+      - name: Mypy
+        run: uv run --no-project mypy --strict src/legendary-playmat tests tools/render_test.py
+
+      - name: Pytest
+        run: uv run --no-project pytest tests

@@ -1,0 +1,50 @@
+"""Tests for layout.transforms beyond the acceptance tests: error messages and how the parts fit together."""
+
+import pytest
+from layout.structs import UnknownCellError
+from layout.transforms import find_cell, layout_for
+from printing_spec.consts import Mat
+
+LAYOUT_CHOICES = [(Mat.STANDARD, False), (Mat.OVERSIZE, False), (Mat.OVERSIZE, True)]
+
+
+def test_extra_cell_error_says_which_mat_has_one() -> None:
+    with pytest.raises(ValueError, match="Only the 28x14 mat has an extra cell"):
+        layout_for(Mat.STANDARD, include_extra_cell=True)
+
+
+def test_unknown_cell_error_is_a_key_error_with_a_plain_message() -> None:
+    with pytest.raises(UnknownCellError) as error:
+        find_cell(layout_for(Mat.STANDARD), "extra")
+    assert isinstance(error.value, KeyError)
+    assert str(error.value) == "No cell with key 'extra' in this 24x14 layout."
+
+
+@pytest.mark.parametrize(("mat", "extra"), LAYOUT_CHOICES)
+def test_each_card_sits_directly_under_its_label(mat: Mat, extra: bool) -> None:
+    for cell in layout_for(mat, include_extra_cell=extra).cells:
+        assert cell.card.left == cell.label_box.left, cell.key
+        assert cell.card.width == cell.label_box.width, cell.key
+        assert cell.card.top == pytest.approx(cell.label_box.bottom), cell.key
+
+
+@pytest.mark.parametrize("mat", [Mat.STANDARD, Mat.OVERSIZE])
+def test_district_label_boxes_split_the_label_strip_into_fifths(mat: Mat) -> None:
+    city = layout_for(mat).city
+    strip = city.label_strip
+    boxes = [district.label_box for district in city.districts]
+    assert boxes[0].left == strip.left
+    assert boxes[-1].right == pytest.approx(strip.right)
+    for box in boxes:
+        assert (box.top, box.height) == (strip.top, strip.height)
+        assert box.width == pytest.approx(strip.width / 5)
+    for divider_x, box in zip(city.divider_xs, boxes[1:], strict=True):
+        assert divider_x == pytest.approx(box.left)
+
+
+@pytest.mark.parametrize("mat", [Mat.STANDARD, Mat.OVERSIZE])
+def test_city_sits_above_the_hq_with_the_same_width(mat: Mat) -> None:
+    layout = layout_for(mat)
+    assert layout.city.border.left == layout.hq.border.left
+    assert layout.city.border.width == layout.hq.border.width
+    assert layout.city.border.bottom < layout.hq.border.top

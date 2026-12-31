@@ -1,0 +1,3 @@
+# GimpUi.pyi is hand-written; tools/generate_gimp_stubs.sh writes the rest of typings/.
+typings/** linguist-generated=true
+typings/gi-stubs/repository/GimpUi.pyi -linguist-generated

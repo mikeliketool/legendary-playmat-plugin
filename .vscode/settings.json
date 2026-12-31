@@ -5,6 +5,5 @@
   "python.analysis.disabled": [
     "unresolved-import"
   ],
-  "files.trimFinalNewlines": true,
-  "python.defaultInterpreterPath": "/usr/lib/gimp/2.0/python",
+  "files.trimFinalNewlines": true
 }
