@@ -128,7 +128,7 @@ def border_layer_box(box: CanvasBox, line_width: int) -> CanvasBox:
 
 
 def city_lines(city: City, settings: PrintSettings) -> tuple[CanvasBox, ...]:
-    """The lines inside the City's border: its four dividers, left to right, then the top of the label strip.
+    """The City's four dividers, left to right, then the top of its label strip, all ending where its border begins.
 
     Args:
         city: The City.
@@ -138,13 +138,15 @@ def city_lines(city: City, settings: PrintSettings) -> tuple[CanvasBox, ...]:
         Each line in canvas pixels, one line width thick and centered on its position to within a pixel.
     """
     line_width = style_for(settings).line_width
+    inner_half = math.ceil(line_width / 2)
     border = to_canvas(city.border, settings)
+    divider_top, divider_height = border.y + inner_half, border.height - 2 * inner_half
     dividers = tuple(
-        CanvasBox(_line_start(divider_x, line_width, settings), border.y, line_width, border.height)
+        CanvasBox(_line_start(divider_x, line_width, settings), divider_top, line_width, divider_height)
         for divider_x in city.divider_xs
     )
     strip_top = _line_start(city.label_strip.top, line_width, settings)
-    return (*dividers, CanvasBox(border.x, strip_top, border.width, line_width))
+    return (*dividers, CanvasBox(border.x + inner_half, strip_top, border.width - 2 * inner_half, line_width))
 
 
 def _line_start(center: float, line_width: int, settings: PrintSettings) -> int:
