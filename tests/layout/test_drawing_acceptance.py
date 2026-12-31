@@ -40,24 +40,26 @@ def test_border_layer_has_room_for_the_outer_half_of_the_line_and_no_more(line_w
     assert border_layer_box(CanvasBox(100, 200, 375, 525), line_width) == expected
 
 
-# The City's box and lines in the old plugin's pixels at 150 DPI, and exactly twice as far from the trim at 300 DPI.
+# In the old plugin's pixels at 150 DPI, less the inner half of the border's line: 2 px a side, or 3 px at 300 DPI.
 @pytest.mark.parametrize(
-    ("mat", "dpi", "line_width", "border", "divider_xs", "strip_top"),
+    ("mat", "dpi", "line_width", "inside_border", "divider_xs", "strip_top"),
     [
-        (Mat.STANDARD, 150, 3, CanvasBox(1020, 775, 2070, 600), (1434, 1848, 2262, 2676), 1225),
-        (Mat.OVERSIZE, 150, 3, CanvasBox(1098, 775, 2070, 600), (1512, 1926, 2340, 2754), 1225),
-        (Mat.OVERSIZE, 300, 6, CanvasBox(2196, 1551, 4140, 1200), (3024, 3852, 4680, 5508), 2451),
+        (Mat.STANDARD, 150, 3, CanvasBox(1022, 777, 2066, 596), (1434, 1848, 2262, 2676), 1225),
+        (Mat.OVERSIZE, 150, 3, CanvasBox(1100, 777, 2066, 596), (1512, 1926, 2340, 2754), 1225),
+        (Mat.OVERSIZE, 300, 6, CanvasBox(2199, 1554, 4134, 1194), (3024, 3852, 4680, 5508), 2451),
     ],
     ids=["standard", "oversize", "oversize at 300 DPI"],
 )
-def test_city_lines_are_the_dividers_then_the_top_of_the_label_strip(
-    mat: Mat, dpi: int, line_width: int, border: CanvasBox, divider_xs: tuple[int, ...], strip_top: int
+def test_city_lines_are_the_dividers_then_the_top_of_the_label_strip_without_overlapping_the_border(
+    mat: Mat, dpi: int, line_width: int, inside_border: CanvasBox, divider_xs: tuple[int, ...], strip_top: int
 ) -> None:
     *dividers, strip_line = city_lines(layout_for(mat).city, PrintSettings(dpi=dpi))
 
-    assert [(line.y, line.width, line.height) for line in dividers] == [(border.y, line_width, border.height)] * 4
+    assert [(line.y, line.width, line.height) for line in dividers] == [
+        (inside_border.y, line_width, inside_border.height)
+    ] * 4
     for line, divider_x in zip(dividers, divider_xs, strict=True):
         assert abs((2 * line.x + line_width) - 2 * divider_x) <= 1
 
-    assert (strip_line.x, strip_line.width, strip_line.height) == (border.x, border.width, line_width)
+    assert (strip_line.x, strip_line.width, strip_line.height) == (inside_border.x, inside_border.width, line_width)
     assert abs((2 * strip_line.y + line_width) - 2 * strip_top) <= 1
