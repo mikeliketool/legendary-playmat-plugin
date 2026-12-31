@@ -1,5 +1,4 @@
 # Lint, type-check, and test the GIMP 3 plugin on every pull request, with the same uv commands used locally.
-# The old GIMP 2 script, src/legendary_plugin_extension.py, isn't checked. It's deleted later in the GIMP 3 move.
 name: Checks
 
 on:
