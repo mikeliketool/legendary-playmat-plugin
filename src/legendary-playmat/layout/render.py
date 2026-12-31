@@ -85,6 +85,8 @@ class LayoutPainter:
     def _add_group(self, name: str) -> Gimp.GroupLayer:
         group = Gimp.GroupLayer.new(self.image, f"{name}_group")
         require(self.image.insert_layer(group, None, 0), f"add the {name} group")
+        # GIMP 3 blends in linear light by default, which makes a 20% white fill look nearly 50% white on black.
+        require(group.set_composite_space(Gimp.LayerColorSpace.RGB_PERCEPTUAL), f"choose how the {name} group blends")
         return group
 
     def _draw_filled_border(self, group: Gimp.GroupLayer, name: str, mat_box: MatBox, corner_radius: int) -> Gimp.Layer:

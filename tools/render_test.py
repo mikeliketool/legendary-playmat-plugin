@@ -12,7 +12,8 @@ import gi
 
 gi.require_version("Gimp", "3.0")
 gi.require_version("Gegl", "0.4")
-from gi.repository import Gegl, Gimp, Gio
+gi.require_version("Babl", "0.1")
+from gi.repository import Babl, Gegl, Gimp, Gio
 from layout.consts import DEFAULT_LABEL_FONT
 from layout.structs import Layout
 from layout.transforms import border_layer_box, center_in, city_lines, layout_for
@@ -230,10 +231,11 @@ def check_border(border: Gimp.Layer, mat_box: MatBox, check: CanvasCheck, has_ro
     layer = border_layer_box(box, line_width)
     if layer_box(border) != (layer.x, layer.y, layer.width, layer.height):
         return [f"{border.get_name()} is at {layer_box(border)}, not {layer}"]
-    middle = box.y + box.height // 3
+    inside, middle = box.x + line_width // 2 + 1, box.y + box.height // 3
     line = two_coats(check.cell_opacity)
     return [
-        *check_alpha(border, box.x + line_width // 2 + 1, middle, check.cell_opacity / 100),
+        *check_alpha(border, inside, middle, check.cell_opacity / 100),
+        *check_visible_color(border, inside, middle, check.cell_opacity / 100),
         *check_alpha(border, box.x, middle, line),
         *check_alpha(border, box.x, box.y, 0 if has_round_corners else line),
     ]
@@ -251,6 +253,21 @@ def check_alpha(layer: Gimp.Layer, x: int, y: int, expected: float) -> list[str]
     if abs(alpha - expected) < 0.01 and (expected == 0 or min(red, green, blue) > 0.99):
         return []
     return [f"{layer.get_name()} is {(red, green, blue, alpha)} at {x}, {y}, not white with alpha {expected:.2f}"]
+
+
+def check_visible_color(border: Gimp.Layer, x: int, y: int, opacity: float) -> list[str]:
+    """Check that the canvas shows the artwork, which is the foreground color, mixed with white at the opacity."""
+    image = border.get_image()
+    found = srgb(image.pick_color(image.get_layers(), x, y, True, False, 0)[1])
+    expected = [round(channel + (255 - channel) * opacity) for channel in srgb(Gimp.context_get_foreground())]
+    if all(abs(a - b) <= 1 for a, b in zip(found, expected, strict=True)):
+        return []
+    return [f"{border.get_name()} shows {found} at {x}, {y}, not {expected}"]
+
+
+def srgb(color: Gegl.Color) -> list[int]:
+    """The color's red, green and blue as 0-255. get_rgba() gives linear values, which aren't what's on screen."""
+    return list(color.get_bytes(Babl.format("R'G'B' u8")).get_data() or b"")
 
 
 def check_text(text: Gimp.TextLayer, mat_box: MatBox, check: CanvasCheck) -> list[str]:
