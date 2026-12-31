@@ -33,18 +33,18 @@ class District:
 
 @dataclass(frozen=True)
 class City:
-    """The City: an outline with a title, four vertical dividers, and a strip of district labels.
+    """The City: a border around a title, four vertical dividers, and a strip of district labels.
 
     Attributes:
-        outline: The City's border.
-        title_box: The box for the City's title, across the top of the outline.
+        border: The box the City's border goes around.
+        title_box: The box for the City's title, across the top of the City.
         divider_xs: The x of each divider line, in inches from the trim's left edge. Each line runs the full height
-            of the outline.
-        label_strip: The strip across the bottom of the outline that holds the district labels.
+            of the City.
+        label_strip: The strip across the bottom of the City that holds the district labels.
         districts: The five districts, left to right. Each one's label box is its fifth of the label strip.
     """
 
-    outline: MatBox
+    border: MatBox
     title_box: MatBox
     divider_xs: tuple[float, ...]
     label_strip: MatBox
@@ -53,9 +53,9 @@ class City:
 
 @dataclass(frozen=True)
 class Headquarters:
-    """The HQ row: an outline with a title."""
+    """The HQ row: a border around a title."""
 
-    outline: MatBox
+    border: MatBox
     title_box: MatBox
 
 

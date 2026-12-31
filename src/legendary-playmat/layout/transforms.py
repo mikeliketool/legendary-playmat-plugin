@@ -1,12 +1,14 @@
 """Layout rules for a Marvel Legendary playmat: where each cell, the City and the HQ go, and finding a cell by key.
 
-Pure Python with no GIMP code, so the layout can be tested on its own. Everything is in inches from the trim.
+Pure Python with no GIMP code, so the layout can be tested on its own. A layout is in inches from the trim.
 """
 
+import math
 from typing import TypeGuard
 
 from printing_spec.consts import Mat
-from printing_spec.structs import MatBox
+from printing_spec.structs import CanvasBox, MatBox, PrintSettings
+from printing_spec.transforms import position_to_pixels, style_for, to_canvas
 
 from layout.consts import (
     CARD_HEIGHT,
@@ -97,6 +99,60 @@ def find_cell(layout: Layout, key: str) -> Cell:
     raise UnknownCellError(f"No cell with key {key!r} in this {_size_name(layout.mat)} layout.")
 
 
+def center_in(box: CanvasBox, text_size: tuple[int, int]) -> CanvasBox:
+    """Center text in a box, both ways, to within a pixel. Text bigger than the box spills over evenly.
+
+    Args:
+        box: The label or title box in canvas pixels.
+        text_size: The text's (width, height) in pixels, outline included.
+
+    Returns:
+        Where the text goes, at its own size.
+    """
+    width, height = text_size
+    return CanvasBox(box.x + (box.width - width) // 2, box.y + (box.height - height) // 2, width, height)
+
+
+def border_layer_box(box: CanvasBox, line_width: int) -> CanvasBox:
+    """The layer a border is drawn on: the box plus just enough whole pixels for the half of the line outside it.
+
+    Args:
+        box: The box the border goes around, in canvas pixels.
+        line_width: The border's width in pixels.
+
+    Returns:
+        The layer's box in canvas pixels.
+    """
+    outer_half = math.ceil(line_width / 2)
+    return CanvasBox(box.x - outer_half, box.y - outer_half, box.width + 2 * outer_half, box.height + 2 * outer_half)
+
+
+def city_lines(city: City, settings: PrintSettings) -> tuple[CanvasBox, ...]:
+    """The City's four dividers, left to right, then the top of its label strip, all ending where its border begins.
+
+    Args:
+        city: The City.
+        settings: The DPI and bleed of the canvas.
+
+    Returns:
+        Each line in canvas pixels, one line width thick and centered on its position to within a pixel.
+    """
+    line_width = style_for(settings).line_width
+    inner_half = math.ceil(line_width / 2)
+    border = to_canvas(city.border, settings)
+    divider_top, divider_height = border.y + inner_half, border.height - 2 * inner_half
+    dividers = tuple(
+        CanvasBox(_line_start(divider_x, line_width, settings), divider_top, line_width, divider_height)
+        for divider_x in city.divider_xs
+    )
+    strip_top = _line_start(city.label_strip.top, line_width, settings)
+    return (*dividers, CanvasBox(border.x + inner_half, strip_top, border.width - 2 * inner_half, line_width))
+
+
+def _line_start(center: float, line_width: int, settings: PrintSettings) -> int:
+    return position_to_pixels(center, settings) - line_width // 2
+
+
 def _size_name(mat: Mat) -> str:
     return f"{mat.width:g}x{mat.height:g}"
 
@@ -128,7 +184,7 @@ def _city(left: float, top: float) -> City:
     strip = MatBox(left, top + CITY_AND_HQ_HEIGHT - LABEL_STRIP_HEIGHT, CITY_AND_HQ_WIDTH, LABEL_STRIP_HEIGHT)
     districts = _split_into_districts(strip)
     return City(
-        outline=MatBox(left, top, CITY_AND_HQ_WIDTH, CITY_AND_HQ_HEIGHT),
+        border=MatBox(left, top, CITY_AND_HQ_WIDTH, CITY_AND_HQ_HEIGHT),
         title_box=MatBox(left, top, CITY_AND_HQ_WIDTH, TITLE_HEIGHT),
         divider_xs=tuple(district.label_box.left for district in districts[1:]),
         label_strip=strip,
@@ -146,6 +202,6 @@ def _split_into_districts(label_strip: MatBox) -> tuple[District, ...]:
 
 def _headquarters(left: float, top: float) -> Headquarters:
     return Headquarters(
-        outline=MatBox(left, top, CITY_AND_HQ_WIDTH, CITY_AND_HQ_HEIGHT),
+        border=MatBox(left, top, CITY_AND_HQ_WIDTH, CITY_AND_HQ_HEIGHT),
         title_box=MatBox(left, top, CITY_AND_HQ_WIDTH, TITLE_HEIGHT),
     )

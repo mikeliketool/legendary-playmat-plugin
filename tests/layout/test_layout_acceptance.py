@@ -122,8 +122,8 @@ def element_parts(layout: Layout) -> list[list[MatBox]]:
     """Every drawn element (each cell, the City, the HQ) as the list of boxes it's made of."""
     city = layout.city
     elements = [[cell.label_box, cell.card] for cell in layout.cells]
-    elements.append([city.outline, city.title_box, city.label_strip, *(d.label_box for d in city.districts)])
-    elements.append([layout.hq.outline, layout.hq.title_box])
+    elements.append([city.border, city.title_box, city.label_strip, *(d.label_box for d in city.districts)])
+    elements.append([layout.hq.border, layout.hq.title_box])
     return elements
 
 
@@ -167,7 +167,7 @@ def test_cells_match_the_existing_mats(mat: Mat) -> None:
 def test_hq_matches_the_existing_mats(mat: Mat) -> None:
     hq = layout_for(mat).hq
     x, y = existing_city_and_hq_x(mat), existing_hq_y(mat)
-    assert_matches_existing(hq.outline, x, y, CITY_AND_HQ_WIDTH, CITY_AND_HQ_HEIGHT)
+    assert_matches_existing(hq.border, x, y, CITY_AND_HQ_WIDTH, CITY_AND_HQ_HEIGHT)
     assert_matches_existing(hq.title_box, x, y, CITY_AND_HQ_WIDTH, TITLE_HEIGHT)
 
 
@@ -177,7 +177,7 @@ def test_city_matches_the_existing_mats(mat: Mat) -> None:
     x, y = existing_city_and_hq_x(mat), existing_hq_y(mat) - ROW_GAP - CITY_AND_HQ_HEIGHT
     strip_y = y + CITY_AND_HQ_HEIGHT * 0.75
     strip_height = CITY_AND_HQ_HEIGHT / 4
-    assert_matches_existing(city.outline, x, y, CITY_AND_HQ_WIDTH, CITY_AND_HQ_HEIGHT)
+    assert_matches_existing(city.border, x, y, CITY_AND_HQ_WIDTH, CITY_AND_HQ_HEIGHT)
     assert_matches_existing(city.title_box, x, y, CITY_AND_HQ_WIDTH, TITLE_HEIGHT)
     assert_matches_existing(city.label_strip, x, strip_y, CITY_AND_HQ_WIDTH, strip_height)
     assert len(city.divider_xs) == 4
