@@ -45,6 +45,6 @@ def test_district_label_boxes_split_the_label_strip_into_fifths(mat: Mat) -> Non
 @pytest.mark.parametrize("mat", [Mat.STANDARD, Mat.OVERSIZE])
 def test_city_sits_above_the_hq_with_the_same_width(mat: Mat) -> None:
     layout = layout_for(mat)
-    assert layout.city.outline.left == layout.hq.outline.left
-    assert layout.city.outline.width == layout.hq.outline.width
-    assert layout.city.outline.bottom < layout.hq.outline.top
+    assert layout.city.border.left == layout.hq.border.left
+    assert layout.city.border.width == layout.hq.border.width
+    assert layout.city.border.bottom < layout.hq.border.top

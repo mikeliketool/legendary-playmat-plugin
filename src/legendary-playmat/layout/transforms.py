@@ -167,7 +167,7 @@ def _city(left: float, top: float) -> City:
     strip = MatBox(left, top + CITY_AND_HQ_HEIGHT - LABEL_STRIP_HEIGHT, CITY_AND_HQ_WIDTH, LABEL_STRIP_HEIGHT)
     districts = _split_into_districts(strip)
     return City(
-        outline=MatBox(left, top, CITY_AND_HQ_WIDTH, CITY_AND_HQ_HEIGHT),
+        border=MatBox(left, top, CITY_AND_HQ_WIDTH, CITY_AND_HQ_HEIGHT),
         title_box=MatBox(left, top, CITY_AND_HQ_WIDTH, TITLE_HEIGHT),
         divider_xs=tuple(district.label_box.left for district in districts[1:]),
         label_strip=strip,
@@ -185,6 +185,6 @@ def _split_into_districts(label_strip: MatBox) -> tuple[District, ...]:
 
 def _headquarters(left: float, top: float) -> Headquarters:
     return Headquarters(
-        outline=MatBox(left, top, CITY_AND_HQ_WIDTH, CITY_AND_HQ_HEIGHT),
+        border=MatBox(left, top, CITY_AND_HQ_WIDTH, CITY_AND_HQ_HEIGHT),
         title_box=MatBox(left, top, CITY_AND_HQ_WIDTH, TITLE_HEIGHT),
     )
