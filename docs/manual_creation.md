@@ -1,15 +1,16 @@
-## Using the manual creation files in gimp
-First thing to note here is that there are some example images I created under the `example_images` folder. I do not own any of these images and will remove them at the request of the creator or gladely link to their page. All were borrowed off of HD wallpaper pages.
+# Making a playmat by hand
+The plugin does all of this for you (see the [README](../README.md)). Without it, you can swap the picture in a finished Standard (24×14") mat.
 
-### Setup
-1. Install the text outline plugin here: https://github.com/tamius-han/gimp-outline
-2. Might have to fix plugins for Ubuntu 20.04: https://bugs.launchpad.net/ubuntu/+source/gimp/+bug/1881684
-3. Install the font for Legendary: https://fontzone.net/font-download/percolator
-    Instructions for Linux are here Installed the fonts as here: https://linuxconfig.org/how-to-install-fonts-on-ubuntu-20-04-focal-fossa-linux/
+1. Optional: install the Percolator font, as in the README. You only need it if you change the text.
+2. Open `manual_creation/xmen.xcf` in GIMP, and use **File → Save As…** to save your own copy.
+3. Choose **File → Open as Layers…** and pick your picture.
+4. In the Layers panel, drag the new layer to just above `1689700.jpg`, the X-Men picture, so it's below all the cells, the City and the HQ.
+5. Scale and move it until it covers the whole canvas.
+6. Export it as a PNG, as in the README's "Print at Inked Gaming".
 
-### Using your own image
-1. Open up `manual_creation/xmen.xcf` file.
-2. Create a new layer for your image and transform it to cover the edges of the page. Make sure this is above the xmen layer and under the play area layers.
-3. Export to jpeg
+**Changing text:** in this mat, each text's outline is a separate layer named `outline::…`, so it doesn't follow the text. After you change a text, delete its outline layer and set the text to "Outlined and filled" in the Text tool's options instead.
 
-**Note** If you move any of the play area layers or change the text you may need to delete the text-outline layer and recreate it.
+The steps along the way to this mat are in `manual_creation/incremental_files`.
+
+## Example images
+The pictures in `example_images` came from HD wallpaper sites. I don't own any of them, and I'll gladly remove one or link to its creator's page if they ask.
