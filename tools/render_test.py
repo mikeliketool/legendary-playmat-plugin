@@ -18,7 +18,7 @@ CREATE_PROCEDURE = "legendary-playmat-create"
 
 
 class CanvasCheck(NamedTuple):
-    """One run of Create, and the canvas size and the artwork layer's (x, y, width, height) it should give."""
+    """One run of Create with an artwork file called name, and the canvas and artwork layer it should give."""
 
     name: str
     mat: str
@@ -30,18 +30,10 @@ class CanvasCheck(NamedTuple):
 
 
 CANVAS_CHECKS = [
-    CanvasCheck("24x14, 4:3 artwork", "standard", 150, False, (400, 300), (3675, 2175), (0, -291, 3675, 2756)),
-    CanvasCheck("28x14, 16:9 artwork", "oversize", 150, True, (384, 216), (4275, 2175), (0, -115, 4275, 2405)),
-    CanvasCheck("28x14 at 300 DPI", "oversize", 300, True, (64, 32), (8550, 4350), (-75, 0, 8700, 4350)),
-    CanvasCheck(
-        "24x14 with include extra cell on, portrait artwork",
-        "standard",
-        150,
-        True,
-        (108, 192),
-        (3675, 2175),
-        (0, -2179, 3675, 6533),
-    ),
+    CanvasCheck("24x14_4x3.png", "standard", 150, False, (400, 300), (3675, 2175), (0, -291, 3675, 2756)),
+    CanvasCheck("28x14_16x9_layered.xcf", "oversize", 150, True, (384, 216), (4275, 2175), (0, -115, 4275, 2405)),
+    CanvasCheck("28x14_300_dpi.png", "oversize", 300, True, (64, 32), (8550, 4350), (-75, 0, 8700, 4350)),
+    CanvasCheck("24x14_extra_cell_on.png", "standard", 150, True, (108, 192), (3675, 2175), (0, -2179, 3675, 6533)),
 ]
 # The x of the vertical guides, then the y of the horizontal ones: trim, safe area, safe area, trim.
 EXPECTED_GUIDES = {
@@ -57,15 +49,27 @@ def main() -> None:
     registered = report(f"{CREATE_PROCEDURE} is registered", gimp_pdb().procedure_exists(CREATE_PROCEDURE), "it isn't")
     if not registered:
         return
-    unreadable = work_dir / "unreadable.png"
-    unreadable.write_text("not a picture")
     use_unusual_gimp_settings()
     results = [check_canvas(work_dir, check) for check in CANVAS_CHECKS]
-    results.append(check_failure("unreadable artwork", Gio.File.new_for_path(str(unreadable)), "open the artwork"))
-    results.append(check_failure("no artwork", None, "No artwork was chosen"))
-    # Cover fitted, this is 2,175,000 pixels wide, past GIMP's limit, so Create fails after it changed the settings.
-    too_thin = make_artwork(work_dir, (1000, 1))
-    results.append(check_failure("artwork too thin to scale", too_thin, "scale the artwork"))
+    text_path = work_dir / "text.png"
+    text_path.write_text("not a picture")
+    text_file = Gio.File.new_for_path(str(text_path))
+    hidden = make_artwork(work_dir / "hidden.xcf", (400, 200), visible=False)
+    # Cover fitted, this is past GIMP's size limit, so Create fails after it changed the settings.
+    too_thin = make_artwork(work_dir / "thin.png", (1000, 1))
+    failures = [
+        (None, "No artwork was chosen. Choose a picture file."),
+        (text_file, f"GIMP couldn't open the artwork: Error while reading '{text_path}'. File corrupted?"),
+        (hidden, "The artwork has nothing visible in it. Show its layers, or choose another picture."),
+        (
+            too_thin,
+            (
+                "GIMP couldn't scale the artwork to 2175000×2175 pixels: Procedure 'gimp-layer-scale' has been called"
+                " with value '2175000' for argument 'new-width' (#2, type gint). This value is out of range."
+            ),
+        ),
+    ]
+    results += [check_failure(artwork, reason) for artwork, reason in failures]
     if all(results):
         (work_dir / "passed").touch()
 
@@ -89,12 +93,15 @@ def gimp_settings() -> tuple[object, ...]:
     )
 
 
-def make_artwork(work_dir: Path, size: tuple[int, int]) -> Gio.File:
-    """Save a blank PNG to stand in for the artwork."""
+def make_artwork(path: Path, size: tuple[int, int], visible: bool = True) -> Gio.File:
+    """Save a picture filled with the foreground color. An .xcf keeps its oversized layer and the hidden one on top."""
     image = Gimp.Image.new(*size, Gimp.ImageBaseType.RGB)
-    layer = Gimp.Layer.new(image, "Blank", *size, Gimp.ImageType.RGB_IMAGE, 100.0, Gimp.LayerMode.NORMAL)
-    image.insert_layer(layer, None, 0)
-    artwork = Gio.File.new_for_path(str(work_dir / f"artwork_{size[0]}x{size[1]}.png"))
+    for layer_size, layer_visible in (((size[0] * 2, size[1] * 2), visible), ((10, 10), False)):
+        layer = Gimp.Layer.new(image, "Layer", *layer_size, Gimp.ImageType.RGB_IMAGE, 100.0, Gimp.LayerMode.NORMAL)
+        image.insert_layer(layer, None, 0)
+        layer.fill(Gimp.FillType.FOREGROUND)
+        layer.set_visible(layer_visible)
+    artwork = Gio.File.new_for_path(str(path))
     saved = Gimp.file_save(Gimp.RunMode.NONINTERACTIVE, image, artwork, None)
     image.delete()
     if not saved:
@@ -118,7 +125,7 @@ def run_create(artwork: Gio.File | None, mat: str, dpi: int, include_extra_cell:
 
 def check_canvas(work_dir: Path, check: CanvasCheck) -> bool:
     """Run Create, compare the new canvas with what's expected, then delete it."""
-    artwork = make_artwork(work_dir, check.artwork_size)
+    artwork = make_artwork(work_dir / check.name, check.artwork_size)
     settings_before = gimp_settings()
     result = run_create(artwork, check.mat, check.dpi, check.include_extra_cell)
     if result.index(0) != Gimp.PDBStatusType.SUCCESS:
@@ -128,6 +135,7 @@ def check_canvas(work_dir: Path, check: CanvasCheck) -> bool:
         "size": (image.get_width(), image.get_height()),
         "resolution": tuple(image.get_resolution())[1:],
         "layers": [(layer.get_name(), layer_box(layer)) for layer in image.get_layers()],
+        "color": image.pick_color(image.get_layers(), 0, 0, True, False, 0)[1].get_rgba(),
         "guides": guides(image),
         "undo is on": image.undo_is_enabled(),
         "GIMP settings": gimp_settings(),
@@ -137,6 +145,7 @@ def check_canvas(work_dir: Path, check: CanvasCheck) -> bool:
         "size": check.expected_size,
         "resolution": (check.dpi, check.dpi),
         "layers": [("Artwork", check.expected_artwork)],
+        "color": Gimp.context_get_foreground().get_rgba(),
         "guides": EXPECTED_GUIDES[check.mat, check.dpi],
         "undo is on": True,
         "GIMP settings": settings_before,
@@ -145,7 +154,7 @@ def check_canvas(work_dir: Path, check: CanvasCheck) -> bool:
     return report(check.name, not wrong, "; ".join(wrong))
 
 
-def check_failure(name: str, artwork: Gio.File | None, expected_reason: str) -> bool:
+def check_failure(artwork: Gio.File | None, expected_reason: str) -> bool:
     """Run Create with artwork it can't use, and check the error and that it leaves nothing behind."""
     settings_before = gimp_settings()
     status = run_create(artwork, "oversize", 150, True).index(0)
@@ -153,12 +162,12 @@ def check_failure(name: str, artwork: Gio.File | None, expected_reason: str) -> 
     open_images = len(Gimp.get_images())
     passed = (
         status == Gimp.PDBStatusType.EXECUTION_ERROR
-        and expected_reason in reason
+        and reason == f"Create failed: {expected_reason}"
         and open_images == 0
         and gimp_settings() == settings_before
     )
     detail = f"{status.value_nick}: {reason}; {open_images} images open; GIMP settings {gimp_settings()}"
-    return report(name, passed, detail)
+    return report(f"Create fails: {expected_reason}", passed, detail)
 
 
 def layer_box(layer: Gimp.Layer) -> tuple[int, int, int, int]:
