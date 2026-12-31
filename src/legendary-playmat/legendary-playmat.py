@@ -49,7 +49,8 @@ class LegendaryPlaymat(Gimp.PlugIn):
         procedure.add_menu_path("<Image>/File/Create")
         procedure.set_documentation(
             "Create a Marvel Legendary playmat",
-            "Fits your artwork to a 24×14 Standard or 28×14 Oversize mat, bleed included, and draws the cells, City and HQ.",
+            "Fits your artwork to a 24×14 Standard or 28×14 Oversize mat, bleed included,"
+            " and draws the cells, City and HQ.",
             procedure_name,
         )
         _add_create_arguments(procedure)
