@@ -13,6 +13,7 @@ import gi
 gi.require_version("Gimp", "3.0")
 gi.require_version("Gegl", "0.4")
 from gi.repository import Gegl, Gimp, Gio
+from layout.consts import DEFAULT_LABEL_FONT
 from layout.structs import Layout
 from layout.transforms import border_layer_box, center_in, city_lines, layout_for
 from printing_spec.consts import Mat
@@ -34,13 +35,16 @@ class CanvasCheck(NamedTuple):
     expected_artwork: tuple[int, int, int, int]
     cell_opacity: int = 20
     outline_color: str | None = None
+    font: str | None = None
 
 
 CANVAS_CHECKS = [
     CanvasCheck("24x14_4x3.png", "standard", 150, False, (400, 300), (3675, 2175), (0, -291, 3675, 2756)),
     CanvasCheck("28x14_16x9_layered.xcf", "oversize", 150, True, (384, 216), (4275, 2175), (0, -115, 4275, 2405)),
     CanvasCheck("28x14_300_dpi.png", "oversize", 300, False, (64, 32), (8550, 4350), (-75, 0, 8700, 4350), 35, "red"),
-    CanvasCheck("24x14_extra_cell_on.png", "standard", 150, True, (108, 192), (3675, 2175), (0, -2179, 3675, 6533)),
+    CanvasCheck(
+        "24x14_extra_cell_on.png", "standard", 150, True, (108, 192), (3675, 2175), (0, -2179, 3675, 6533), font="Serif"
+    ),
 ]
 # The x of the vertical guides, then the y of the horizontal ones: trim, safe area, safe area, trim.
 EXPECTED_GUIDES = {
@@ -128,7 +132,7 @@ def make_artwork(path: Path, size: tuple[int, int], visible: bool = True) -> Gio
 
 
 def run_create(artwork: Gio.File | None, check: CanvasCheck) -> Gimp.ValueArray:
-    """Run Create non-interactively. Without an outline color, it uses the argument's own default."""
+    """Run Create non-interactively. Without an outline color or font, it uses the argument's own default."""
     procedure = gimp_pdb().lookup_procedure(CREATE_PROCEDURE)
     if procedure is None:
         raise RuntimeError(f"{CREATE_PROCEDURE} isn't registered")
@@ -141,6 +145,8 @@ def run_create(artwork: Gio.File | None, check: CanvasCheck) -> Gimp.ValueArray:
     config.set_property("cell-opacity", check.cell_opacity)
     if check.outline_color is not None:
         config.set_property("outline-color", Gegl.Color.new(check.outline_color))
+    if check.font is not None:
+        config.set_property("font", Gimp.Font.get_by_name(check.font))
     return procedure.run(config)
 
 
@@ -248,12 +254,13 @@ def check_alpha(layer: Gimp.Layer, x: int, y: int, expected: float) -> list[str]
 
 
 def check_text(text: Gimp.TextLayer, mat_box: MatBox, check: CanvasCheck) -> list[str]:
-    """Check that a text is centered in its box, and white with an opaque live outline."""
+    """Check that a text is centered in its box, and white in the check's font with an opaque live outline."""
     settings = PrintSettings(dpi=check.dpi)
     style = style_for(settings)
     place = center_in(to_canvas(mat_box, settings), (text.get_width(), text.get_height()))
     found = (
         layer_box(text),
+        text.get_font().get_name(),
         text.get_font_size()[0],
         tuple(text.get_color().get_rgba()),
         text.get_outline(),
@@ -263,6 +270,7 @@ def check_text(text: Gimp.TextLayer, mat_box: MatBox, check: CanvasCheck) -> lis
     )
     expected = (
         (place.x, place.y, place.width, place.height),
+        check.font or DEFAULT_LABEL_FONT,
         style.title_font_size if text.get_text() in ("City", "HQ") else style.label_font_size,
         (1, 1, 1, 1),
         Gimp.TextOutline.STROKE_FILL,
